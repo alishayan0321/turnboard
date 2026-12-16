@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnboard — live queue</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Turnboard</h1>
+      <span class="meta">live queue · ICT Lab final project · 20261-42936</span>
+    </div>
+    <nav class="views">
+      <a href="#board" data-view="board">Board</a>
+      <a href="#desk" data-view="desk">Desk</a>
+      <a href="#kiosk" data-view="kiosk">Kiosk</a>
+    </nav>
+  </header>
+
+  <section class="strip">
+    <div class="cell"><span class="v mono" id="s-waiting">0</span><span class="k">waiting</span></div>
+    <div class="cell"><span class="v mono" id="s-called">—</span><span class="k">now serving</span></div>
+    <div class="cell"><span class="v mono" id="s-served">0</span><span class="k">served today</span></div>
+    <div class="cell"><span class="v mono" id="s-next">—</span><span class="k">next number</span></div>
+  </section>
+
+  <main id="view-board">
+    <section class="col">
+      <h2>Waiting <span class="count mono" id="w-count">0</span></h2>
+      <div class="body" id="waiting"></div>
+    </section>
+
+    <section class="col">
+      <h2>Now serving <span class="count mono" id="serving-kind"></span></h2>
+      <div class="serving">
+        <div class="code mono empty" id="serving-code">—</div>
+        <div class="who" id="serving-who">nobody called yet</div>
+        <div class="kind" id="serving-reason"></div>
+        <div class="since mono" id="serving-since"></div>
+        <div class="actions">
+          <button class="btn primary" id="btn-next">Call next</button>
+          <button class="btn" id="btn-done" disabled>Done</button>
+          <button class="btn" id="btn-skip" disabled>Skip</button>
+        </div>
+        <div class="notice" id="notice"></div>
+        <div class="upnext">
+          <h3>Up next</h3>
+          <div id="upnext"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col">
+      <h2>Finished <span class="count mono" id="d-count">0</span></h2>
+      <div class="body" id="done"></div>
+    </section>
+  </main>
+
+  <main id="view-desk" hidden>
+    <section class="col" style="grid-column: 1 / 3;">
+      <h2>Desk <span class="count mono" id="desk-count"></span></h2>
+      <div class="desk">
+        <table class="queue">
+          <thead><tr><th>Ticket</th><th>Student</th><th>Reason</th><th class="right">Waiting</th><th class="right"></th></tr></thead>
+          <tbody id="desk-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="col">
+      <h2>In hand</h2>
+      <div class="serving">
+        <div class="code mono empty" id="desk-code">—</div>
+        <div class="who" id="desk-who">nothing called</div>
+        <div class="actions">
+          <button class="btn" id="desk-done" disabled>Mark done</button>
+          <button class="btn warn" id="desk-skip" disabled>Skip</button>
+        </div>
+        <div class="notice" id="desk-notice"></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-kiosk" hidden>
+    <div class="kiosk">
+      <div class="card">
+        <h2>Take a token</h2>
+        <div class="pad">
+          <label class="f">Your name
+            <input type="text" id="k-name" maxlength="60" placeholder="e.g. Sara Ali" autocomplete="off">
+          </label>
+          <label class="f">Reason for visiting
+            <select id="k-kind">
+              <option value="helpdesk">Help desk</option>
+              <option value="library">Library</option>
+              <option value="accounts">Accounts</option>
+            </select>
+          </label>
+          <button class="btn primary" id="k-take" style="justify-self:start; padding: 11px 22px;">Take a token</button>
+        </div>
+        <div class="result" id="k-result">
+          <div class="code mono" id="k-code">—</div>
+          <div class="ahead" id="k-ahead"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="events" id="events"></footer>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
