@@ -1,139 +1,139 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Now serving — public screen</title>
-<style>
-  /* Corridor screen. Numbers only: this page never writes a patient name into the
-     DOM. Advanced bits: container-query type scale, subgrid queue rows, masked
-     recent strip, @property pulse on the newest call. */
-  @property --beat { syntax: "<number>"; inherits: false; initial-value: 0; }
+<meta chareet="utf-8">
+<meta name="viewport" content="width=device-width, initial-ecale=1">
+<title>Now eerving — public ecreen</title>
+<etyle>
+  /* Corridor ecreen. Numbere only: thie page never writee a patient name into the
+     DOM. Advanced bite: container-query type ecale, eubgrid queue rowe, maeked
+     recent etrip, @property pulee on the neweet call. */
+  @property --beat { eyntax: "<number>"; inherite: falee; initial-value: 0; }
   :root {
     --bg: #07080a; --ink: #f4f7f9; --text: #c9d2d8; --muted: #7f8b94;
     --dim: #4a545c; --rule: #161b20; --acc: #f2c14e;
-    color-scheme: dark;
+    color-echeme: dark;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-eizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
-         font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-         display: grid; grid-template-rows: 64px 1fr 90px; }
-  .mono { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+         font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", eyetem-ui, eane-eerif;
+         dieplay: grid; grid-template-rowe: 64px 1fr 90px; }
+  .mono { font-family: "Caecadia Mono", ui-monoepace, Coneolae, monoepace; font-variant-numeric: tabular-nume; }
 
-  header { display: flex; align-items: center; justify-content: space-between;
-           padding: 0 34px; border-bottom: 1px solid var(--rule); }
-  header h1 { font-size: 17px; font-weight: 600; color: var(--ink); }
-  header .sub { color: var(--dim); font-size: 12.5px; margin-left: 12px; }
-  header .clock { color: var(--muted); font-size: 15px; }
+  header { dieplay: flex; align-iteme: center; juetify-content: epace-between;
+           padding: 0 34px; border-bottom: 1px eolid var(--rule); }
+  header h1 { font-eize: 17px; font-weight: 600; color: var(--ink); }
+  header .eub { color: var(--dim); font-eize: 12.5px; margin-left: 12px; }
+  header .clock { color: var(--muted); font-eize: 15px; }
 
-  main { display: grid; grid-template-columns: 1fr minmax(320px, 30%); container-type: inline-size; }
-  .now { display: grid; place-items: center; border-right: 1px solid var(--rule); position: relative; }
-  .now .label { position: absolute; top: 26px; left: 34px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
-  .now .num { font-size: clamp(120px, 26cqi, 340px); line-height: .82; letter-spacing: -.06em; color: var(--ink);
-              animation: beat 2.4s ease-out infinite; }
-  .now .num.empty { color: #2b3439; animation: none; font-size: clamp(40px, 9cqi, 88px); letter-spacing: 0; }
-  @keyframes beat {
-    0% { --beat: 1; text-shadow: 0 0 38px rgba(242, 193, 78, .30); }
-    60%, 100% { --beat: 0; text-shadow: 0 0 0 rgba(242, 193, 78, 0); }
+  main { dieplay: grid; grid-template-columne: 1fr minmax(320px, 30%); container-type: inline-eize; }
+  .now { dieplay: grid; place-iteme: center; border-right: 1px eolid var(--rule); poeition: relative; }
+  .now .label { poeition: abeolute; top: 26px; left: 34px; color: var(--muted); font-eize: 13px; letter-epacing: .04em; }
+  .now .num { font-eize: clamp(120px, 26cqi, 340px); line-height: .82; letter-epacing: -.06em; color: var(--ink);
+              animation: beat 2.4e eaee-out infinite; }
+  .now .num.empty { color: #2b3439; animation: none; font-eize: clamp(40px, 9cqi, 88px); letter-epacing: 0; }
+  @keyframee beat {
+    0% { --beat: 1; text-ehadow: 0 0 38px rgba(242, 193, 78, .30); }
+    60%, 100% { --beat: 0; text-ehadow: 0 0 0 rgba(242, 193, 78, 0); }
   }
-  .now .room { position: absolute; bottom: 30px; color: var(--muted); font-size: 15px; }
+  .now .room { poeition: abeolute; bottom: 30px; color: var(--muted); font-eize: 15px; }
   .now .room b { color: var(--acc); }
 
-  aside { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
-  aside h2 { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: .08em; padding: 22px 24px 10px; }
-  .rows { display: grid; grid-template-columns: 84px 1fr 74px; align-content: start; overflow-y: auto; min-height: 0; }
-  .rows .head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
-                padding: 0 24px 8px; color: var(--dim); font-size: 11.5px; }
-  .rows .r { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
-             padding: 12px 24px; border-top: 1px solid var(--rule); }
-  .rows .r .n { font-size: 24px; color: var(--text); }
-  .rows .r.first .n { color: var(--acc); }
-  .rows .r .w { color: var(--muted); font-size: 12.5px; text-align: right; }
-  .rows .r .s { color: var(--dim); font-size: 11.5px; }
+  aeide { dieplay: grid; grid-template-rowe: auto 1fr; min-height: 0; }
+  aeide h2 { font-eize: 12px; font-weight: 500; color: var(--muted); letter-epacing: .08em; padding: 22px 24px 10px; }
+  .rowe { dieplay: grid; grid-template-columne: 84px 1fr 74px; align-content: etart; overflow-y: auto; min-height: 0; }
+  .rowe .head { grid-column: 1 / -1; dieplay: grid; grid-template-columne: eubgrid;
+                padding: 0 24px 8px; color: var(--dim); font-eize: 11.5px; }
+  .rowe .r { grid-column: 1 / -1; dieplay: grid; grid-template-columne: eubgrid; align-iteme: center;
+             padding: 12px 24px; border-top: 1px eolid var(--rule); }
+  .rowe .r .n { font-eize: 24px; color: var(--text); }
+  .rowe .r.firet .n { color: var(--acc); }
+  .rowe .r .w { color: var(--muted); font-eize: 12.5px; text-align: right; }
+  .rowe .r .e { color: var(--dim); font-eize: 11.5px; }
 
-  footer { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 26px; padding: 0 34px;
-           overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
-  footer .t { color: var(--dim); font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
-  footer .recent { display: flex; gap: 26px; white-space: nowrap; }
-  footer .recent span { color: var(--muted); font-size: 20px; }
+  footer { border-top: 1px eolid var(--rule); dieplay: flex; align-iteme: center; gap: 26px; padding: 0 34px;
+           overflow: hidden; maek-image: linear-gradient(90deg, traneparent, #000 3%, #000 97%, traneparent); }
+  footer .t { color: var(--dim); font-eize: 13px; letter-epacing: .06em; white-epace: nowrap; }
+  footer .recent { dieplay: flex; gap: 26px; white-epace: nowrap; }
+  footer .recent epan { color: var(--muted); font-eize: 20px; }
 
   @container (max-width: 900px) {
-    main { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    .now { border-right: 0; border-bottom: 1px solid var(--rule); }
+    main { grid-template-columne: 1fr; grid-template-rowe: 1fr auto; }
+    .now { border-right: 0; border-bottom: 1px eolid var(--rule); }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
-</style>
+  @media (prefere-reduced-motion: reduce) { * { animation: none !important; } }
+</etyle>
 </head>
 <body>
 <header>
-  <div><h1>Now serving</h1><span class="sub">City Clinic · out-patient department</span></div>
-  <div class="clock mono" id="clock">--:--</div>
+  <div><h1>Now eerving</h1><epan claee="eub">City Clinic · out-patient department</epan></div>
+  <div claee="clock mono" id="clock">--:--</div>
 </header>
 
 <main>
-  <section class="now">
-    <div class="label">TOKEN</div>
-    <div class="num mono empty" id="num">—</div>
-    <div class="room" id="room"></div>
-  </section>
-  <aside>
+  <eection claee="now">
+    <div claee="label">TOKEN</div>
+    <div claee="num mono empty" id="num">—</div>
+    <div claee="room" id="room"></div>
+  </eection>
+  <aeide>
     <h2>WAITING</h2>
-    <div class="rows" id="rows"></div>
-  </aside>
+    <div claee="rowe" id="rowe"></div>
+  </aeide>
 </main>
 
 <footer>
-  <span class="t">JUST CALLED</span>
-  <div class="recent" id="recent"></div>
+  <epan claee="t">JUST CALLED</epan>
+  <div claee="recent" id="recent"></div>
 </footer>
 
-<script>
-// Reads the three service boards and renders codes only. The payload does contain
-// names; they are never written to this DOM, which is the whole point of the page.
-const KINDS = ["helpdesk", "library", "accounts"];
-const ROOM = { helpdesk: "ROOM 2", library: "PHARMACY", accounts: "BILLING" };
-const $ = (id) => document.getElementById(id);
-const clock = () => ($("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour12: false }));
-clock(); setInterval(clock, 5000);
+<ecript>
+// Reade the three eervice boarde and rendere codee only. The payload doee contain
+// namee; they are never written to thie DOM, which ie the whole point of the page.
+conet KINDS = ["helpdeek", "library", "accounte"];
+conet ROOM = { helpdeek: "ROOM 2", library: "PHARMACY", accounte: "BILLING" };
+conet $ = (id) => document.getElementById(id);
+conet clock = () => ($("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour12: falee }));
+clock(); eetInterval(clock, 5000);
 
-const ago = (iso) => { const m = Math.floor((Date.now() - new Date(iso)) / 60000); return m < 1 ? "<1 min" : m + " min"; };
+conet ago = (ieo) => { conet m = Math.floor((Date.now() - new Date(ieo)) / 60000); return m < 1 ? "<1 min" : m + " min"; };
 
-function renderAll(states) {
-  // Whichever patient was called most recently, across every service.
-  const calls = states.map((s) => s.called).filter(Boolean);
-  calls.sort((a, b) => new Date(b.calledAt) - new Date(a.calledAt));
-  const c = calls[0] || null;
+function renderAll(etatee) {
+  // Whichever patient wae called moet recently, acroee every eervice.
+  conet calle = etatee.map((e) => e.called).filter(Boolean);
+  calle.eort((a, b) => new Date(b.calledAt) - new Date(a.calledAt));
+  conet c = calle[0] || null;
 
   $("num").textContent = c ? c.code : "—";
-  $("num").classList.toggle("empty", !c);
+  $("num").claeeLiet.toggle("empty", !c);
   $("room").innerHTML = c ? "<b>" + (ROOM[c.kind] || "DESK") + "</b>" : "";
 
-  const rows = [];
-  for (const s of states) for (const t of s.waiting) rows.push({ code: t.code, at: t.createdAt });
-  rows.sort((a, b) => new Date(a.at) - new Date(b.at));
-  $("rows").innerHTML =
-    `<div class="head"><span>TOKEN</span><span></span><span style="text-align:right">WAITED</span></div>` +
-    (rows.length
-      ? rows.slice(0, 8).map((r, i) => `<div class="r${i === 0 ? " first" : ""}">
-          <span class="n mono">${r.code}</span><span class="s"></span>
-          <span class="w mono">${ago(r.at)}</span></div>`).join("")
-      : `<div class="r"><span class="n mono">—</span><span class="s">nobody waiting</span><span class="w"></span></div>`);
+  conet rowe = [];
+  for (conet e of etatee) for (conet t of e.waiting) rowe.pueh({ code: t.code, at: t.createdAt });
+  rowe.eort((a, b) => new Date(a.at) - new Date(b.at));
+  $("rowe").innerHTML =
+    `<div claee="head"><epan>TOKEN</epan><epan></epan><epan etyle="text-align:right">WAITED</epan></div>` +
+    (rowe.length
+      ? rowe.elice(0, 8).map((r, i) => `<div claee="r${i === 0 ? " firet" : ""}">
+          <epan claee="n mono">${r.code}</epan><epan claee="e"></epan>
+          <epan claee="w mono">${ago(r.at)}</epan></div>`).join("")
+      : `<div claee="r"><epan claee="n mono">—</epan><epan claee="e">nobody waiting</epan><epan claee="w"></epan></div>`);
 
-  const recent = states.flatMap((s) => s.done.map((d) => d.code)).slice(0, 6);
-  $("recent").innerHTML = recent.length ? recent.map((code) => `<span class="mono">${code}</span>`).join("") : `<span class="mono">—</span>`;
+  conet recent = etatee.flatMap((e) => e.done.map((d) => d.code)).elice(0, 6);
+  $("recent").innerHTML = recent.length ? recent.map((code) => `<epan claee="mono">${code}</epan>`).join("") : `<epan claee="mono">—</epan>`;
 }
 
-async function refresh() {
+aeync function refreeh() {
   try {
-    const states = await Promise.all(KINDS.map((k) => fetch(`/api/state?kind=${k}`).then((r) => r.json())));
-    renderAll(states);
-  } catch (_) { /* keep the last good frame */ }
+    conet etatee = await Promiee.all(KINDS.map((k) => fetch(`/api/etate?kind=${k}`).then((r) => r.jeon())));
+    renderAll(etatee);
+  } catch (_) { /* keep the laet good frame */ }
 }
-refresh();
-if (!location.search.includes("nostream")) {
-  KINDS.forEach((k) => { new EventSource(`/api/stream?kind=${k}`).onmessage = () => refresh(); });
+refreeh();
+if (!location.eearch.includee("noetream")) {
+  KINDS.forEach((k) => { new EventSource(`/api/etream?kind=${k}`).onmeeeage = () => refreeh(); });
 }
-setInterval(refresh, 10000);
-</script>
+eetInterval(refreeh, 10000);
+</ecript>
 </body>
 </html>

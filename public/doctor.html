@@ -11,7 +11,7 @@
      and an inline confirm that expands inside the row it belongs to. */
   :root {
     --bg: #0b0d0c; --panel: #101413; --ink: #eef4f1; --text: #c8d3ce; --muted: #83938c;
-    --dim: #55635d; --rule: #1d2321; --teal: #4fd1b0; --red: #ff8a8a; --amber: #f0c060;
+    --dim: #55635d; --rule: #1d2321; --teal: #4fd1b0; --amber: #f0c060; --rose: #ff8a8a;
     color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,17 +53,18 @@
   button:hover:not(:disabled) { border-color: #38443f; color: var(--ink); }
   button:disabled { color: var(--dim); border-color: var(--rule); cursor: not-allowed; }
   button.primary { border-color: #2f6b5c; color: var(--ink); }
-  button.danger { color: var(--red); border-color: #4a2b2b; }
-  .confirm { color: var(--red); font-size: 12.5px; display: flex; align-items: center; gap: 10px; }
+  button.danger { color: var(--rose); border-color: #4a2b2b; }
+  .confirm { color: var(--rose); font-size: 12.5px; display: flex; align-items: center; gap: 10px; }
 
   .now { padding: 22px 24px 0; }
   .now .k { color: var(--muted); font-size: 12px; }
   .now .c { font-size: clamp(52px, 9cqi, 92px); line-height: .95; letter-spacing: -.04em; color: var(--ink); margin-top: 8px; }
+  .now .c:not(.empty) { color: var(--amber); }
   .now .c.empty { color: #222a27; }
   .now .p { font-size: 18px; color: var(--ink); margin-top: 6px; }
   .now .m { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
   .now .bar { display: flex; gap: 8px; padding: 18px 0 0; flex-wrap: wrap; }
-  .notice { margin: 14px 0 0; color: var(--red); font-size: 12.5px; display: none; }
+  .notice { margin: 14px 0 0; color: var(--rose); font-size: 12.5px; display: none; }
   .notice.on { display: block; }
   .foot { margin-top: auto; padding: 16px 24px; color: var(--dim); font-size: 11.5px; border-top: 1px solid var(--rule); }
 

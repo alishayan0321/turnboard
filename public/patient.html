@@ -11,7 +11,7 @@
   @property --glow { syntax: "<number>"; inherits: false; initial-value: 0; }
   :root {
     --bg: #0a0c0b; --panel: #101312; --ink: #f1f5f3; --text: #cfd8d4;
-    --muted: #8b9a94; --dim: #57655f; --rule: #1e2422; --teal: #4fd1b0;
+    --muted: #8b9a94; --dim: #57655f; --rule: #1e2422; --teal: #4fd1b0; --amber: #f0c060; --rose: #ff8a8a;
     color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -144,7 +144,7 @@ $("form").addEventListener("submit", async (e) => {
       const s = await res.json();
       const mine = s.waiting.findIndex((x) => x.code === t.code);
       if (s.called && s.called.code === t.code) {
-        $("ahead").innerHTML = "<b>It is your turn.</b> Go to the desk now.";
+        $("ahead").innerHTML = "<b style="color:var(--amber)">It is your turn.</b> Go to the desk now.";
         clearInterval(window.ticketWatch);
       } else if (mine >= 0) {
         $("ahead").innerHTML = (mine === 0 ? "You are <b>next</b>." : `<b>${mine}</b> ${mine === 1 ? "person" : "people"} ahead of you.`) + " · " + t.kindLabel;
