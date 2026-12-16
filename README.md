@@ -35,9 +35,9 @@ curl -X POST http://127.0.0.1:8123/api/reset
 
 ## Screenshots
 
-| Board | Desk | Kiosk |
+| Patient | Doctor | Public screen |
 | --- | --- | --- |
-| ![Board](docs/ui-board.png) | ![Desk](docs/ui-desk.png) | ![Kiosk](docs/ui-kiosk.png) |
+| ![Patient](docs/role-patient.png) | ![Doctor](docs/role-doctor.png) | ![Screen](docs/role-screen.png) |
 
 ## Three waiting rooms, one engine
 
