@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnboard — the CSS behind the board</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  /* A demo sheet for the four modern CSS features the board uses. Same tokens,
+     same hairlines; nothing here ships in the app itself. */
+  body { overflow: auto; }
+  .proof { max-width: 1180px; margin: 0 auto; padding: 28px 22px 60px; }
+  .proof h1 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .proof .lede { color: var(--dim); font-size: 12.5px; margin-bottom: 26px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .tile { border: 1px solid var(--rule-strong); padding: 16px 18px 18px; }
+  .tile h2 { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .tile .what { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .tile .how { color: var(--dim); font-size: 11.5px; margin-top: 12px; font-family: var(--mono); }
+
+  /* 1. registered custom property */
+  .bar-demo { height: 6px; background: var(--rule); position: relative; margin-bottom: 2px; }
+  .bar-demo span {
+    position: absolute; inset: 0 auto 0 0;
+    width: calc(var(--load, 0.12) * 100%);
+    background: var(--cyan);
+    transition: --load 800ms cubic-bezier(.2,.7,.2,1);
+  }
+  .bar-read { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 12px; }
+
+  /* 2. :has() */
+  .has-demo { border-left: 2px solid var(--rule-strong); padding-left: 12px; }
+  .has-demo:has(.code.empty) { border-left-color: var(--red); }
+  .has-demo:has(.code.empty) .btn { color: #474d58; border-color: var(--rule); }
+  .has-demo .code { font-size: 30px; letter-spacing: -0.03em; }
+  .has-demo .code.empty { color: var(--rule-strong); }
+
+  /* 3. container query */
+  .cq-frame { resize: horizontal; overflow: auto; border: 1px dashed var(--rule-strong); padding: 10px; width: 100%; min-width: 220px; }
+  .cq { container-type: inline-size; }
+  .cq .inner { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cq .inner span { border: 1px solid var(--rule); padding: 8px; font-size: 12px; color: var(--muted); }
+  @container (max-width: 420px) { .cq .inner { grid-template-columns: 1fr; } .cq .inner span:last-child { display: none; } }
+  .cq .state { font-size: 11.5px; color: var(--dim); margin-top: 8px; font-family: var(--mono); }
+
+  /* 4. view transition */
+  .vt-demo .code { font-size: 54px; letter-spacing: -0.04em; }
+  ::view-transition-old(ticket), ::view-transition-new(ticket) { animation-duration: 240ms; }
+</style>
+</head>
+<body>
+<div class="proof">
+  <h1>The CSS behind the board</h1>
+  <div class="lede">Four features doing real work in the app, isolated here so they can be triggered by hand.</div>
+
+  <div class="grid">
+    <section class="tile">
+      <h2>1 · Registered custom property animates a width</h2>
+      <div class="what">The waiting bars on the board are scaled by real wait time. Widths can only animate if the value is registered with <code>@property</code>.</div>
+      <div class="bar-demo"><span id="bar" style="--load:0.12"></span></div>
+      <div class="bar-read" id="bar-read">--load: 0.12</div>
+      <div class="actions" style="padding:4px 0 0">
+        <button class="btn primary" id="bar-btn">Jump to 100%</button>
+        <button class="btn" id="bar-reset">Back to 12%</button>
+      </div>
+      <div class="how">@property --load · transition: --load 800ms</div>
+    </section>
+
+    <section class="tile">
+      <h2>2 · :has() reads a child and restyles the parent</h2>
+      <div class="what">The board's stage recedes when the hero number is empty. No JavaScript class switch — the parent inspects its own child.</div>
+      <div class="has-demo" id="has-demo">
+        <span class="code mono" id="has-code">A-006</span>
+        <div class="actions" style="padding-top:10px"><button class="btn">Done</button></div>
+      </div>
+      <div class="actions" style="padding:14px 0 0">
+        <button class="btn" id="has-btn">Toggle empty state</button>
+      </div>
+      <div class="how">.stage:has(.code.empty) .primary { … }</div>
+    </section>
+
+    <section class="tile">
+      <h2>3 · A container query, not a media query</h2>
+      <div class="what">The board reacts to its own width, not the window's — drag the bottom-right corner of the dashed box.</div>
+      <div class="cq-frame">
+        <div class="cq">
+          <div class="inner"><span>column one</span><span>column two</span></div>
+          <div class="state">&lt; 420px collapses · drag to test</div>
+        </div>
+      </div>
+      <div class="how">container-type: inline-size · @container (max-width: 420px)</div>
+    </section>
+
+    <section class="tile vt-demo">
+      <h2>4 · View Transitions on the kiosk reveal</h2>
+      <div class="what">Handing a student their number morphs the card instead of snapping. Chrome only; the code checks <code>document.startViewTransition</code>.</div>
+      <div class="code mono" id="vt-code" style="view-transition-name: ticket">H-007</div>
+      <div class="actions" style="padding:14px 0 0">
+        <button class="btn primary" id="vt-btn">Call next ticket</button>
+      </div>
+      <div class="how">document.startViewTransition(() =&gt; …)</div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const bar = document.getElementById("bar");
+  const barRead = document.getElementById("bar-read");
+  const setBar = (v) => {
+    bar.style.setProperty("--load", v);
+    barRead.textContent = "--load: " + v;
+  };
+  document.getElementById("bar-btn").onclick = () => setBar("1");
+  document.getElementById("bar-reset").onclick = () => setBar("0.12");
+
+  const hasCode = document.getElementById("has-code");
+  document.getElementById("has-btn").onclick = () => {
+    const empty = hasCode.classList.toggle("empty");
+    hasCode.textContent = empty ? "—" : "A-006";
+  };
+
+  let n = 7;
+  document.getElementById("vt-btn").onclick = () => {
+    const swap = () => { n += 1; document.getElementById("vt-code").textContent = "H-" + String(n).padStart(3, "0"); };
+    if (document.startViewTransition) document.startViewTransition(swap); else swap();
+  };
+</script>
+</body>
+</html>
