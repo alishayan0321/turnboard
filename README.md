@@ -1,11 +1,12 @@
-# Turnboard — live queue board
+# Turnboard
 
-**ICT Lab — Final Project**
-Muhammad Ali Shayan · 20261-42936 · BS Computer Science
+A live token queue for a university help desk. A student takes a token at the kiosk, the desk calls the
+next one, and every open browser updates from the server in milliseconds — no refresh, no polling, no
+frameworks, **no npm dependencies**.
 
-A token queue for a busy help desk. A student takes a token at the kiosk, the desk calls the next one,
-and every open browser updates from the server within milliseconds — no refresh, no polling, no
-frameworks. The whole project is one Node process with **zero npm packages**.
+![The board view](docs/ui-board.png)
+
+Built for the ICT Lab final project by **Muhammad Ali Shayan** (20261-42936), BS Computer Science.
 
 ## Run it
 
@@ -13,94 +14,107 @@ frameworks. The whole project is one Node process with **zero npm packages**.
 node server.js
 ```
 
-Then open **http://127.0.0.1:8123** (or double-click `run.bat`).
+Open **http://127.0.0.1:8123**. On Windows, `run.bat` does the same and opens the browser.
+
+Requires Node.js 22 or newer (uses built-in `node:sqlite`; developed on v26.13.1).
 
 | View | URL | Who uses it |
 | --- | --- | --- |
-| Board | `/#board` | projected in the room; also has the desk buttons, so one window demos the whole loop |
+| Board | `/#board` | what the room sees; the desk buttons live here too, so one window demos the entire loop |
 | Desk | `/#desk` | the person serving: call next, mark done, skip |
 | Kiosk | `/#kiosk` | a student taking a token |
 
-Open the kiosk in a second tab and take a token while watching the board: it appears without a refresh.
-That is the server pushing, not the page asking.
+Open the kiosk in a second tab, take a token, and watch the board pick it up without a refresh —
+that is server push, not client polling.
 
-### Reset the demo data
+Reset the demo data at any time:
 
 ```
 curl -X POST http://127.0.0.1:8123/api/reset
 ```
 
-## How it is built
+## Screenshots
+
+| Board | Desk | Kiosk |
+| --- | --- | --- |
+| ![Board](docs/ui-board.png) | ![Desk](docs/ui-desk.png) | ![Kiosk](docs/ui-kiosk.png) |
+
+## How it works
 
 ```
-server.js     node:http router, JSON body reader with a 64 KB cap, static files confined to public/,
-              and the SSE hub (one frame per change, sent to every open tab)
-db.js         node:sqlite schema, guarded state transitions, snapshot builder
-seed.js       hand-written demo data, seeded only when the database is empty
-public/       index.html + style.css + app.js (one page, three views, no dependencies)
-docs/         screenshots of the three views
+public/  index.html, style.css, app.js   one page, three views, no dependencies
+server.js                               node:http router, JSON bodies, static files, SSE hub
+db.js                                   node:sqlite schema, guarded transitions, snapshots
+seed.js                                 demo data, seeded only when the database is empty
 ```
+
+The server keeps one snapshot of the queue and pushes it to every connected browser whenever the queue
+changes. The client renders that snapshot and nothing else, so a tab that missed three frames is still
+correct on the next one.
 
 ### Data model
 
-`tickets(id, seq, name, kind, status, created_at, called_at, done_at, idem_key)`
-`status ∈ new → called → done | skipped`
+```
+tickets(id, seq, name, kind, status, created_at, called_at, done_at, idem_key)
+    status: new -> called -> done | skipped
+events (id, at, ticket_id, type, payload)     append-only strip shown at the bottom of the board
+meta   (key, value)                           holds the sequence counter
+```
 
-`events(id, at, ticket_id, type, payload)` — append-only strip of what happened, shown at the bottom.
-`meta(key, value)` — holds the sequence counter, so a restart continues from the last number instead
-of reissuing 001.
+The sequence counter lives in `meta`, so restarting the process continues the queue instead of
+reissuing 001.
 
 ### Endpoints
 
-| Method | Path | Behaviour |
+| Method | Path | Result |
 | --- | --- | --- |
-| GET | `/api/state` | one snapshot: counts, waiting, called, done, recent events |
-| GET | `/api/stream` | SSE; sends a snapshot on connect and after every change |
-| POST | `/api/tickets` | `{name, kind}` + `Idempotency-Key` → 201, or 200 replaying the same ticket |
+| GET | `/api/state` | one snapshot: counts, waiting, called, finished, recent events |
+| GET | `/api/stream` | `text/event-stream`; a snapshot on connect and after every change |
+| POST | `/api/tickets` | `{name, kind}` plus an `Idempotency-Key` header → 201, or 200 for a replay |
 | POST | `/api/call-next` | 200 with the next ticket, or 409 `queue_empty` / `already_advanced` |
 | POST | `/api/tickets/:id/done` | 200, or 409 `invalid_transition` |
 | POST | `/api/tickets/:id/skip` | 200, or 409 `invalid_transition` |
 | POST | `/api/reset` | wipes and reseeds the demo |
 
-## The four rules that are actually enforced
+## What the server guarantees
 
-1. **One ticket, not two.** A double-click on "Take a token" sends the same `Idempotency-Key`; the
-   `UNIQUE` constraint on `idem_key` makes the retry return the existing ticket with 200.
-2. **The queue cannot skip or repeat.** `call-next` is a single guarded
-   `UPDATE ... WHERE id = ? AND status = 'new'`; `changes === 0` means somebody else won the race and
-   the loser gets 409, never a second "now serving".
-3. **No finishing what was never called.** `done`/`skip` only accept a ticket in `called`, so the same
-   ticket cannot be closed twice.
-4. **The number survives a restart.** `seq` lives in `meta` and is bumped inside `BEGIN IMMEDIATE`, so
-   killing the process and starting it again continues the queue.
+1. **One ticket per press.** The kiosk sends an `Idempotency-Key`; `idem_key` is `UNIQUE`, so a
+   double-click or a retried request returns the existing ticket with 200 instead of issuing a second one.
+2. **No skipped or repeated numbers.** `call-next` is a single guarded
+   `UPDATE ... WHERE id = ? AND status = 'new'` inside `BEGIN IMMEDIATE`. If `changes === 0`, another
+   request won the race and this one gets 409.
+3. **Nothing is finished before it is called.** `done` and `skip` accept only a ticket in `called`.
+4. **The number survives a restart.** `seq` is bumped in the same transaction as the insert.
 
-## Things a teacher can break in 30 seconds
+## Try to break it
 
-- Press "Call next" twice, or in two tabs → 409 `already_advanced`, queue unchanged.
-- Call next with an empty queue → 409 `queue_empty`; the board says "no one is waiting".
-- Press Done twice → 409 `invalid_transition`.
-- Submit a blank name → 400 naming the field; a 300-character name → 400.
-- Refresh mid-session → the ticket is still there and the stream reconnects.
-- Kill the server, restart → the queue and the next number are still correct.
+| Action | Expected |
+| --- | --- |
+| Press "Call next" twice, or in two tabs | 409 `already_advanced`, queue unchanged |
+| Call next on an empty queue | 409 `queue_empty`, board says "no one is waiting" |
+| Press Done twice on the same ticket | 409 `invalid_transition` |
+| Submit a blank name, or a 300-character name | 400 naming the field |
+| Refresh mid-session | ticket intact, stream reconnects |
+| Kill the server and restart | queue and next number still correct |
 
-## Viva answers, short
+## Design decisions worth defending
 
-- **Why SSE and not WebSockets?** The desk only needs server → browser messages. SSE is about twenty
-  lines on the built-in `http` module and `EventSource` reconnects by itself; a WebSocket needs an
-  upgrade handshake, framing and ping/pong for the same result.
-- **Why send the whole state instead of a diff?** A snapshot is idempotent, so a browser that missed
-  three frames is still correct. Diffs need a per-client cursor and a replay log.
-- **Where is the race between two "Call next" presses removed?** In the `WHERE` clause of the
-  `UPDATE` inside a `BEGIN IMMEDIATE` transaction, not in an `if` before it.
-- **Why a database rather than an array in memory?** Because the first thing that would happen in the
-  demo is a restart, and an array would forget every ticket.
+- **SSE instead of WebSockets.** The desk only needs server → browser messages. SSE is twenty lines on
+  the built-in `http` module, and `EventSource` reconnects by itself; a WebSocket needs an upgrade
+  handshake, framing and ping/pong for the same result.
+- **Snapshots instead of diffs.** A snapshot is idempotent. Diffs would need a per-client cursor and a
+  replay log to survive a dropped connection.
+- **The race is removed in SQL, not in JavaScript.** `BEGIN IMMEDIATE` plus a guarded `UPDATE` means
+  there is no read-then-write window between two requests.
+- **A database rather than an in-memory array.** The first thing a demo does is restart, and an array
+  would forget everything.
 
 ## Limitations
 
-- One desk, one queue. There is no per-counter separation, no appointments and no login.
-- Tickets are in memory of the queue for the day; there is no archive view beyond the last eight.
-- Numbers are per service prefix (H/L/A) but order globally, which is deliberate for a single desk.
+- One desk, one queue: no per-counter separation, no appointments, no authentication.
+- History stops at the last eight finished tickets; there is no archive view.
+- Numbers are prefixed per service (H/L/A) but ordered globally, which is deliberate for a single desk.
 
-## Screenshots
+## Licence
 
-`docs/ui-board.png`, `docs/ui-desk.png`, `docs/ui-kiosk.png`.
+MIT — see [LICENSE](LICENSE).
