@@ -1,18 +1,17 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Waiting room â€” numbers only</title>
+<title>Now serving — public screen</title>
 <style>
-  /* Public corridor screen. Numbers only, by design: no patient names ever reach
-     this page's DOM. Advanced bits: container-query type scale, grid subgrid for
-     the called list, scroll-snapped strip, and an @property pulse on the newest
-     call so the eye lands on the change instead of the layout. */
+  /* Corridor screen. Numbers only: this page never writes a patient name into the
+     DOM. Advanced bits: container-query type scale, subgrid queue rows, masked
+     recent strip, @property pulse on the newest call. */
   @property --beat { syntax: "<number>"; inherits: false; initial-value: 0; }
   :root {
     --bg: #07080a; --ink: #f4f7f9; --text: #c9d2d8; --muted: #7f8b94;
-    --dim: #4a545c; --rule: #161b20; --acc: #f2c14e; --go: #63e6a4;
+    --dim: #4a545c; --rule: #161b20; --acc: #f2c14e;
     color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,22 +29,18 @@
   main { display: grid; grid-template-columns: 1fr minmax(320px, 30%); container-type: inline-size; }
   .now { display: grid; place-items: center; border-right: 1px solid var(--rule); position: relative; }
   .now .label { position: absolute; top: 26px; left: 34px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
-  .now .num {
-    font-size: clamp(120px, 26cqi, 340px); line-height: .82; letter-spacing: -.06em; color: var(--ink);
-    animation: beat 2.4s ease-out infinite;
-  }
+  .now .num { font-size: clamp(120px, 26cqi, 340px); line-height: .82; letter-spacing: -.06em; color: var(--ink);
+              animation: beat 2.4s ease-out infinite; }
   .now .num.empty { color: #1d2429; animation: none; }
   @keyframes beat {
-    0% { --beat: 1; text-shadow: 0 0 38px rgba(242, 193, 78, .28); }
+    0% { --beat: 1; text-shadow: 0 0 38px rgba(242, 193, 78, .30); }
     60%, 100% { --beat: 0; text-shadow: 0 0 0 rgba(242, 193, 78, 0); }
   }
   .now .room { position: absolute; bottom: 30px; color: var(--muted); font-size: 15px; }
   .now .room b { color: var(--acc); }
 
   aside { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
-  aside h2 { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: .08em;
-             padding: 22px 24px 10px; }
-  /* subgrid keeps the three columns of every row aligned to the header */
+  aside h2 { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: .08em; padding: 22px 24px 10px; }
   .rows { display: grid; grid-template-columns: 84px 1fr 74px; align-content: start; overflow-y: auto; min-height: 0; }
   .rows .head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
                 padding: 0 24px 8px; color: var(--dim); font-size: 11.5px; }
@@ -56,8 +51,8 @@
   .rows .r .w { color: var(--muted); font-size: 12.5px; text-align: right; }
   .rows .r .s { color: var(--dim); font-size: 11.5px; }
 
-  footer { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 26px;
-           padding: 0 34px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+  footer { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 26px; padding: 0 34px;
+           overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
   footer .t { color: var(--dim); font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
   footer .recent { display: flex; gap: 26px; white-space: nowrap; }
   footer .recent span { color: var(--muted); font-size: 20px; }
@@ -71,17 +66,16 @@
 </head>
 <body>
 <header>
-  <div><h1>Now serving</h1><span class="sub">City Clinic Â· out-patient department</span></div>
+  <div><h1>Now serving</h1><span class="sub">City Clinic · out-patient department</span></div>
   <div class="clock mono" id="clock">--:--</div>
 </header>
 
 <main>
   <section class="now">
     <div class="label">TOKEN</div>
-    <div class="num mono empty" id="num">â€”</div>
+    <div class="num mono empty" id="num">—</div>
     <div class="room" id="room"></div>
   </section>
-
   <aside>
     <h2>WAITING</h2>
     <div class="rows" id="rows"></div>
@@ -94,26 +88,28 @@
 </footer>
 
 <script>
-// This page reads /api/state?kind=... and deliberately renders codes only.
-// The names exist in the payload; they are never written to this DOM.
-const KINDS = [{ k: "helpdesk", room: "ROOM 2 Â· GENERAL OPD" }, { k: "library", room: "PHARMACY" }, { k: "accounts", room: "BILLING" }];
+// Reads the three service boards and renders codes only. The payload does contain
+// names; they are never written to this DOM, which is the whole point of the page.
+const KINDS = ["helpdesk", "library", "accounts"];
+const ROOM = { helpdesk: "ROOM 2", library: "PHARMACY", accounts: "BILLING" };
 const $ = (id) => document.getElementById(id);
 const clock = () => ($("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour12: false }));
-clock(); setInterval(clock, 1000);
+clock(); setInterval(clock, 5000);
 
 const ago = (iso) => { const m = Math.floor((Date.now() - new Date(iso)) / 60000); return m < 1 ? "<1 min" : m + " min"; };
 
 function renderAll(states) {
-  const primary = states[0];
-  const c = primary.called;
-  $("num").textContent = c ? c.code : "â€”";
+  // Whichever patient was called most recently, across every service.
+  const calls = states.map((s) => s.called).filter(Boolean);
+  calls.sort((a, b) => new Date(b.calledAt) - new Date(a.calledAt));
+  const c = calls[0] || null;
+
+  $("num").textContent = c ? c.code : "—";
   $("num").classList.toggle("empty", !c);
-  $("room").innerHTML = c ? "ROOM 2 Â· GENERAL OPD" : "";
+  $("room").innerHTML = c ? "<b>" + (ROOM[c.kind] || "DESK") + "</b>" : "";
 
   const rows = [];
-  for (const s of states) {
-    for (const t of s.waiting) rows.push({ code: t.code, at: t.createdAt, kind: s.kind });
-  }
+  for (const s of states) for (const t of s.waiting) rows.push({ code: t.code, at: t.createdAt });
   rows.sort((a, b) => new Date(a.at) - new Date(b.at));
   $("rows").innerHTML =
     `<div class="head"><span>TOKEN</span><span></span><span style="text-align:right">WAITED</span></div>` +
@@ -121,20 +117,23 @@ function renderAll(states) {
       ? rows.slice(0, 8).map((r, i) => `<div class="r${i === 0 ? " first" : ""}">
           <span class="n mono">${r.code}</span><span class="s"></span>
           <span class="w mono">${ago(r.at)}</span></div>`).join("")
-      : `<div class="r"><span class="n mono">â€”</span><span class="s">nobody waiting</span><span class="w"></span></div>`);
+      : `<div class="r"><span class="n mono">—</span><span class="s">nobody waiting</span><span class="w"></span></div>`);
 
   const recent = states.flatMap((s) => s.done.map((d) => d.code)).slice(0, 6);
-  $("recent").innerHTML = recent.length ? recent.map((code) => `<span class="mono">${code}</span>`).join("") : `<span class="mono">â€”</span>`;
+  $("recent").innerHTML = recent.length ? recent.map((code) => `<span class="mono">${code}</span>`).join("") : `<span class="mono">—</span>`;
 }
 
 async function refresh() {
-  const states = await Promise.all(KINDS.map((x) => fetch(`/api/state?kind=${x.k}`).then((r) => r.json())));
-  renderAll(states);
+  try {
+    const states = await Promise.all(KINDS.map((k) => fetch(`/api/state?kind=${k}`).then((r) => r.json())));
+    renderAll(states);
+  } catch (_) { /* keep the last good frame */ }
 }
 refresh();
-if (!location.search.includes("nostream")) { KINDS.forEach((x) => { const es = new EventSource(`/api/stream?kind=${x.k}`); es.onmessage = () => refresh(); }); }
-setInterval(refresh, 15000);
+if (!location.search.includes("nostream")) {
+  KINDS.forEach((k) => { new EventSource(`/api/stream?kind=${k}`).onmessage = () => refresh(); });
+}
+setInterval(refresh, 10000);
 </script>
 </body>
 </html>
-

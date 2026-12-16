@@ -133,6 +133,27 @@ $("form").addEventListener("submit", async (e) => {
     $("form").style.display = "none";
   };
   if (document.startViewTransition) document.startViewTransition(apply); else apply();
+
+  // Keep this ticket honest: re-read the queue every 5 seconds so "people ahead"
+  // moves down on its own and the page says so the moment your number is called.
+  clearInterval(window.ticketWatch);
+  window.ticketWatch = setInterval(async () => {
+    try {
+      const res = await fetch("/api/state?kind=" + encodeURIComponent(t.kind));
+      if (!res.ok) return;
+      const s = await res.json();
+      const mine = s.waiting.findIndex((x) => x.code === t.code);
+      if (s.called && s.called.code === t.code) {
+        $("ahead").innerHTML = "<b>It is your turn.</b> Go to the desk now.";
+        clearInterval(window.ticketWatch);
+      } else if (mine >= 0) {
+        $("ahead").innerHTML = (mine === 0 ? "You are <b>next</b>." : `<b>${mine}</b> ${mine === 1 ? "person" : "people"} ahead of you.`) + " · " + t.kindLabel;
+      } else if (!s.done.some((d) => d.code === t.code)) {
+        $("ahead").innerHTML = "This token is no longer in the queue. Please take a new one.";
+        clearInterval(window.ticketWatch);
+      }
+    } catch (_) { /* offline: keep the last value */ }
+  }, 5000);
 });
 </script>
 </body>
