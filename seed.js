@@ -5,13 +5,13 @@
 const store = require("./db");
 
 const NAMES = [
-  ["Sara Ali", "helpdesk"],
-  ["Bilal Ahmed", "library"],
-  ["Ayesha Khan", "accounts"],
-  ["Usman Tariq", "helpdesk"],
-  ["Hina Shah", "library"],
-  ["Daniyal Raza", "helpdesk"],
-  ["Mehak Iqbal", "accounts"],
+  ["Sara Ali", "opd"],
+  ["Bilal Ahmed", "pharmacy"],
+  ["Ayesha Khan", "library"],
+  ["Usman Tariq", "opd"],
+  ["Hina Shah", "pharmacy"],
+  ["Daniyal Raza", "opd"],
+  ["Mehak Iqbal", "library"],
 ];
 
 function minutesAgo(m) {
@@ -30,9 +30,9 @@ function seed(force) {
 
   // Three already-served tickets, so the done column and the "served today" count are real.
   const served = [
-    ["t_seed_a1", 1, "Zainab Malik", "helpdesk", 52, 49, 46],
-    ["t_seed_a2", 2, "Omar Farooq", "library", 47, 44, 41],
-    ["t_seed_a3", 3, "Fatima Noor", "accounts", 39, 36, 33],
+    ["t_seed_a1", 1, "Zainab Malik", "opd", 52, 49, 46],
+    ["t_seed_a2", 2, "Omar Farooq", "pharmacy", 47, 44, 41],
+    ["t_seed_a3", 3, "Fatima Noor", "library", 39, 36, 33],
   ];
   for (const [id, seq, name, kind, c, ca, d] of served) {
     insert.run(id, seq, name, kind, "done", minutesAgo(c), minutesAgo(ca), minutesAgo(d));

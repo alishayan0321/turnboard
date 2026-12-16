@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Librarian console — Library</title>
+<link rel="stylesheet" href="/console.css">
+</head>
+<body data-kind="library" data-role="Librarian">
+<header>
+  <div><b id="roleTitle">Librarian console</b><span>Library · issue desk</span></div>
+  <nav><a href="/screen.html">Public screen</a><a href="/patient.html">Patient</a><a href="/">All desks</a></nav>
+</header>
+<main>
+  <section class="queue">
+    <h2>At the desk <b class="mono" id="count">0</b></h2>
+    <div class="rows" id="rows"></div>
+  </section>
+  <section>
+    <div class="now">
+      <div class="k">SERVING NOW</div>
+      <div class="c mono empty" id="code">—</div>
+      <div class="p" id="who">nobody called yet</div>
+      <div class="m mono" id="meta"></div>
+      <div class="bar">
+        <button class="primary" id="next">Call next</button>
+        <button id="done" disabled>Issued</button>
+        <button id="skip" disabled>No-show</button>
+      </div>
+      <div class="notice" id="notice"></div>
+    </div>
+    <div class="foot">Only Library tokens reach this console. A removed ticket never appears as served.</div>
+  </section>
+</main>
+<script src="/console.js"></script>
+</body>
+</html>

@@ -33,9 +33,9 @@ db.exec(`
 `);
 
 const KINDS = {
-  helpdesk: { label: "Help desk", letter: "H" },
+  opd: { label: "General OPD", letter: "O" },
+  pharmacy: { label: "Pharmacy", letter: "P" },
   library: { label: "Library", letter: "L" },
-  accounts: { label: "Accounts", letter: "A" },
 };
 
 function now() {

@@ -77,8 +77,8 @@
 </footer>
 
 <script>
-var KINDS = ["helpdesk", "library", "accounts"];
-var ROOM = { helpdesk: "ROOM 2", library: "PHARMACY", accounts: "BILLING" };
+var KINDS = ["opd", "pharmacy", "library"];
+var ROOM = { opd: "ROOM 2", pharmacy: "PHARMACY", library: "LIBRARY" };
 function $(id) { return document.getElementById(id); }
 function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour12: false }); }
 tick();

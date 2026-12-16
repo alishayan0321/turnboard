@@ -155,6 +155,22 @@ restart. Eleven checks, exit code 0 when they all hold.
 - History stops at the last eight finished tickets; there is no archive view.
 - Numbers are prefixed per service (H/L/A) but ordered globally, which is deliberate for a single desk.
 
+## The five pages
+
+`/` is the picker. Each console is the same `console.js` with a different `data-kind`,
+so a token only ever appears at the desk it was asked for:
+
+| Page | Queue it owns | Token prefix |
+| --- | --- | --- |
+| `patient.html` | creates tokens for any of the three | — |
+| `doctor.html` | General OPD | `O-` |
+| `pharmacist.html` | Pharmacy | `P-` |
+| `librarian.html` | Library | `L-` |
+| `screen.html` | read-only, every number, never a name | — |
+
+Adding a fourth desk is one kind in `db.js`, one `<select>` option, and a 30-line HTML
+shell with `data-kind` — no new logic.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
