@@ -54,6 +54,9 @@
   button:disabled { color: var(--dim); border-color: var(--rule); cursor: not-allowed; }
   button.primary { border-color: #2f6b5c; color: var(--ink); }
   button.danger { color: var(--rose); border-color: #4a2b2b; }
+  /* a dead primary must read dead, and No-show belongs to the rose family */
+  .now .bar button.primary:disabled { color: #4a4740; border-color: var(--rule); }
+  #skip { color: var(--rose); border-color: #4a2b2b; }
   .confirm { color: var(--rose); font-size: 12.5px; display: flex; align-items: center; gap: 10px; }
 
   .now { padding: 22px 24px 0; }
