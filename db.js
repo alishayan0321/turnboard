@@ -85,10 +85,15 @@ function decorate(row, ahead) {
 // One snapshot is the only shape the UI ever renders. Deltas would need a cursor
 // per client and a replay log; a snapshot is idempotent, so a client that missed
 // events is still correct on the next frame.
-function snapshot() {
-  const waiting = db.prepare("SELECT * FROM tickets WHERE status = 'new' ORDER BY seq").all();
-  const called = db.prepare("SELECT * FROM tickets WHERE status = 'called' ORDER BY called_at DESC LIMIT 1").all();
-  const done = db.prepare("SELECT * FROM tickets WHERE status IN ('done','skipped') ORDER BY done_at DESC LIMIT 8").all();
+// A board can be scoped to one service ("kind"). The queue stays globally ordered,
+// so serving a hospital token never renumbers the bank board.
+function snapshot(kind) {
+  const scope = kind && Object.prototype.hasOwnProperty.call(KINDS, kind);
+  const where = scope ? " AND kind = ?" : "";
+  const param = scope ? [kind] : [];
+  const waiting = db.prepare("SELECT * FROM tickets WHERE status = 'new'" + where + " ORDER BY seq").all(...param);
+  const called = db.prepare("SELECT * FROM tickets WHERE status = 'called'" + where + " ORDER BY called_at DESC LIMIT 1").all(...param);
+  const done = db.prepare("SELECT * FROM tickets WHERE status IN ('done','skipped')" + where + " ORDER BY done_at DESC LIMIT 8").all(...param);
   const events = db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 6").all();
 
   const waitingRows = waiting.map((row, i) => decorate(row, i));
@@ -102,6 +107,7 @@ function snapshot() {
 
   return {
     now: now(),
+    kind: scope ? kind : null,
     counts: {
       waiting: waitingRows.length,
       served: servedToday,
@@ -159,19 +165,24 @@ function takeTicket(name, kind, idemKey) {
   }
 }
 
-function callNext() {
+function callNext(kind) {
+  const scope = kind && Object.prototype.hasOwnProperty.call(KINDS, kind);
   db.exec("BEGIN IMMEDIATE");
   let target = null;
   let failure = null;
   try {
-    const current = db.prepare("SELECT * FROM tickets WHERE status = 'called' ORDER BY called_at DESC LIMIT 1").get();
+    const current = scope
+      ? db.prepare("SELECT * FROM tickets WHERE status = 'called' AND kind = ? ORDER BY called_at DESC LIMIT 1").get(kind)
+      : db.prepare("SELECT * FROM tickets WHERE status = 'called' ORDER BY called_at DESC LIMIT 1").get();
     if (current) {
       // The desk must finish the ticket in hand before pulling another one.
       failure = new Error("finish " + ticketCode(current.seq, current.kind) + " before calling the next ticket");
       failure.status = 409;
       failure.code = "already_advanced";
     } else {
-      target = db.prepare("SELECT * FROM tickets WHERE status = 'new' ORDER BY seq LIMIT 1").get();
+      target = scope
+        ? db.prepare("SELECT * FROM tickets WHERE status = 'new' AND kind = ? ORDER BY seq LIMIT 1").get(kind)
+        : db.prepare("SELECT * FROM tickets WHERE status = 'new' ORDER BY seq LIMIT 1").get();
       if (!target) {
         failure = new Error("nobody is waiting");
         failure.status = 409;
@@ -231,4 +242,26 @@ function reset() {
   return snapshot();
 }
 
-module.exports = { db, KINDS, snapshot, takeTicket, callNext, finish, reset, ticketCode, now };
+// A receptionist or doctor can drop somebody from the queue (they left, wrong
+// department). Only a waiting ticket can be removed; called tickets must be closed
+// so the audit strip still shows what happened to them.
+function removeTicket(id) {
+  const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id);
+  if (!row) {
+    const err = new Error("no such ticket");
+    err.status = 404; throw err;
+  }
+  if (row.status !== "new") {
+    const err = new Error("only a waiting ticket can be removed");
+    err.status = 409; err.code = "invalid_transition"; throw err;
+  }
+  const res = db.prepare("DELETE FROM tickets WHERE id = ? AND status = 'new'").run(id);
+  if (res.changes === 0) {
+    const err = new Error("ticket changed while you were pressing");
+    err.status = 409; err.code = "invalid_transition"; throw err;
+  }
+  logEvent(null, "removed", { code: ticketCode(row.seq, row.kind), name: row.name });
+  return { removed: ticketCode(row.seq, row.kind) };
+}
+
+module.exports = { db, KINDS, snapshot, takeTicket, callNext, finish, removeTicket, reset, ticketCode, now };

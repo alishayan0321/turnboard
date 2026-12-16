@@ -84,7 +84,9 @@ async function route(req, res) {
   const url = new URL(req.url, "http://" + (req.headers.host || HOST));
   const p = url.pathname;
 
-  if (p === "/api/state") return json(res, 200, store.snapshot());
+  const kind = url.searchParams.get("kind") || undefined;
+
+  if (p === "/api/state") return json(res, 200, store.snapshot(kind));
 
   if (p === "/api/stream") {
     res.writeHead(200, {
@@ -93,7 +95,7 @@ async function route(req, res) {
       Connection: "keep-alive",
     });
     res.write("retry: 2000\n\n");
-    res.write("data: " + JSON.stringify(store.snapshot()) + "\n\n");
+    res.write("data: " + JSON.stringify(store.snapshot(url.searchParams.get("kind") || undefined)) + "\n\n");
     clients.add(res);
     // Drop the stream when the tab closes, or the set grows on every refresh.
     req.on("close", () => clients.delete(res));
@@ -108,7 +110,7 @@ async function route(req, res) {
   }
 
   if (p === "/api/call-next" && req.method === "POST") {
-    const ticket = store.callNext();
+    const ticket = store.callNext(url.searchParams.get("kind") || undefined);
     broadcast();
     return json(res, 200, { ticket });
   }
@@ -118,6 +120,14 @@ async function route(req, res) {
     const ticket = store.finish(finish[1], finish[2] === "done" ? "done" : "skipped");
     broadcast();
     return json(res, 200, { ticket });
+  }
+
+  // DELETE removes a waiting ticket entirely: the person left, or the entry was wrong.
+  const drop = /^\/api\/tickets\/([A-Za-z0-9_]+)$/.exec(p);
+  if (drop && req.method === "DELETE") {
+    const result = store.removeTicket(drop[1]);
+    broadcast();
+    return json(res, 200, result);
   }
 
   if (p === "/api/reset" && req.method === "POST") {

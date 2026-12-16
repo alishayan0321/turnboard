@@ -39,6 +39,34 @@ curl -X POST http://127.0.0.1:8123/api/reset
 | --- | --- | --- |
 | ![Board](docs/ui-board.png) | ![Desk](docs/ui-desk.png) | ![Kiosk](docs/ui-kiosk.png) |
 
+## Three waiting rooms, one engine
+
+The same server drives three role-specific pages. They are not skins of one screen: each one has its
+own layout system, its own data exposure and its own controls.
+
+| Page | Who opens it | Shows | Can do |
+| --- | --- | --- | --- |
+| `patient.html` | the person waiting, on a kiosk or phone | a form, then one large token and how many are ahead | create a token (idempotent) |
+| `doctor.html` | the doctor or reception desk | the full queue **with names**, waiting time per patient, who is in the room | call next, mark the visit done, mark a no-show, **remove a row from the queue** |
+| `screen.html` | the corridor screen everyone reads | **numbers only** — current token, the next eight tokens, recently called | nothing; it is read-only |
+
+That split is deliberate and is the part worth defending in a viva: **names never reach the public
+screen.** `screen.html` fetches `/api/state` and writes only `code` fields into its DOM, so a patient's
+name cannot appear on a projector even by accident. `doctor.html` is the only page that renders names,
+and `DELETE /api/tickets/:id` lets the desk remove a ticket that should not exist (wrong department,
+patient left, duplicate) — the server refuses to delete anything that is not still `waiting`, so a
+served record can never be erased from the history.
+
+Captured at 1366×900: `docs/role-patient.png`, `docs/role-doctor.png`, `docs/role-screen.png`.
+
+### How the pages differ technically
+
+| Page | The layout technique doing the work |
+| --- | --- |
+| patient | registered `@property` number mark, View Transitions between form and ticket, `:has()` on an empty field |
+| doctor | container queries per panel, `subgrid` rows that stay aligned, inline confirm that expands inside the row it belongs to |
+| screen | container-query type scale (`clamp` + `cqi`), subgrid queue, masked recent-calls strip, `@property` pulse on the newest call |
+
 ## How it works
 
 ```
@@ -74,6 +102,7 @@ reissuing 001.
 | POST | `/api/call-next` | 200 with the next ticket, or 409 `queue_empty` / `already_advanced` |
 | POST | `/api/tickets/:id/done` | 200, or 409 `invalid_transition` |
 | POST | `/api/tickets/:id/skip` | 200, or 409 `invalid_transition` |
+| DELETE | `/api/tickets/:id` | removes a `waiting` ticket → 200 `{removed}`; 409 if it was already called, 404 if gone |
 | POST | `/api/reset` | wipes and reseeds the demo |
 
 ## What the server guarantees

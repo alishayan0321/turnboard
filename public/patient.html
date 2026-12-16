@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take a token — OPD</title>
+<style>
+  /* Patient side. One job: give a name and a reason, get a number back.
+     Advanced bits: registered @property drives the number mark, View Transitions
+     morph the form into the ticket, :has() locks the button while the form is empty. */
+  @property --glow { syntax: "<number>"; inherits: false; initial-value: 0; }
+  :root {
+    --bg: #0a0c0b; --panel: #101312; --ink: #f1f5f3; --text: #cfd8d4;
+    --muted: #8b9a94; --dim: #57655f; --rule: #1e2422; --teal: #4fd1b0;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh;
+         font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         display: grid; grid-template-rows: 56px 1fr; }
+  .mono { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 0 22px; border-bottom: 1px solid var(--rule); }
+  header b { font-size: 15px; color: var(--ink); font-weight: 600; }
+  header span { color: var(--dim); font-size: 12px; }
+  header nav a { color: var(--muted); text-decoration: none; font-size: 12.5px; margin-left: 16px; }
+  header nav a:hover { color: var(--ink); }
+
+  main { display: grid; place-items: center; padding: 32px 22px; }
+  .card { width: min(560px, 100%); border: 1px solid var(--rule); background: var(--panel); }
+
+  .card-head { padding: 16px 22px; border-bottom: 1px solid var(--rule);
+               color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; }
+  form { display: grid; gap: 18px; padding: 24px 22px 26px; }
+  label { display: grid; gap: 8px; }
+  label span { color: var(--muted); font-size: 12px; }
+  input, select {
+    background: transparent; border: 0; border-bottom: 1px solid var(--rule);
+    color: var(--ink); font: inherit; font-size: 16px; padding: 10px 0; width: 100%;
+    transition: border-color .16s ease;
+  }
+  input::placeholder { color: var(--dim); }
+  input:focus, select:focus { outline: none; border-bottom-color: var(--teal); }
+  select { appearance: none; }
+  select option { background: var(--panel); }
+
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--rule); border-radius: 2px;
+    background: transparent; color: var(--text); padding: 11px 18px; justify-self: start;
+    transition: border-color .16s ease, color .16s ease;
+  }
+  button.primary { color: var(--ink); border-color: #2f6b5c; }
+  button.primary:hover { border-color: var(--teal); }
+  /* :has() — while the name field is empty the primary button reads as unavailable */
+  form:has(input#name:placeholder-shown) button.primary { color: var(--dim); border-color: var(--rule); }
+  .note { color: #ffb3b3; font-size: 13px; display: none; }
+  .note.on { display: block; }
+
+  .ticket { display: none; padding: 28px 22px 30px; border-top: 1px solid var(--rule); }
+  .ticket.on { display: block; }
+  .ticket .k { color: var(--muted); font-size: 12px; }
+  .ticket .no {
+    font-size: clamp(76px, 16vw, 132px); line-height: .88; letter-spacing: -.05em;
+    color: var(--teal); margin-top: 10px;
+    text-shadow: 0 0 calc(var(--glow) * 22px) rgba(79, 209, 176, .22);
+    animation: settle .5s ease both;
+  }
+  @keyframes settle { from { --glow: 1; opacity: .4 } to { --glow: 0; opacity: 1 } }
+  .ticket .ahead { color: var(--text); margin-top: 10px; }
+  .ticket .ahead b { color: var(--ink); }
+  .ticket .hint { color: var(--dim); font-size: 12.5px; margin-top: 14px; }
+  ::view-transition-old(ticket), ::view-transition-new(ticket) { animation-duration: 220ms; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div><b>City Clinic</b> <span>· out-patient department</span></div>
+  <nav><a href="/screen.html">Public screen</a><a href="/doctor.html">Doctor</a></nav>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-head"><span>Take a token</span><span class="mono" id="now">--:--</span></div>
+    <form id="form">
+      <label><span>Your name</span><input id="name" maxlength="60" placeholder="Sara Ali" autocomplete="off"></label>
+      <label><span>Reason for visit</span>
+        <select id="kind">
+          <option value="helpdesk">General OPD</option>
+          <option value="library">Pharmacy</option>
+          <option value="accounts">Billing</option>
+        </select>
+      </label>
+      <button class="primary" id="take" type="submit">Get my token</button>
+      <div class="note" id="note"></div>
+    </form>
+    <div class="ticket" id="ticket">
+      <div class="k">Your token</div>
+      <div class="no mono" id="no">—</div>
+      <div class="ahead" id="ahead"></div>
+      <div class="hint">Watch the public screen. Your number is called there — names are never shown on it.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const setClock = () => ($("now").textContent = new Date().toLocaleTimeString("en-GB", { hour12: false, hour: "2-digit", minute: "2-digit" }));
+setClock(); setInterval(setClock, 20000);
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("name").value.trim();
+  const note = $("note");
+  if (!name) { note.textContent = "please type your name"; note.classList.add("on"); $("name").focus(); return; }
+
+  const key = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
+  const res = await fetch("/api/tickets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+    body: JSON.stringify({ name, kind: $("kind").value }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { note.textContent = data.error || "could not create a token"; note.classList.add("on"); return; }
+  note.classList.remove("on");
+
+  const t = data.ticket;
+  const apply = () => {
+    $("no").textContent = t.code;
+    $("ahead").innerHTML = (t.ahead === 0 ? "You are <b>next</b>." : `<b>${t.ahead}</b> ${t.ahead === 1 ? "person" : "people"} ahead of you.`) + " · " + t.kindLabel;
+    $("ticket").classList.add("on");
+    $("form").style.display = "none";
+  };
+  if (document.startViewTransition) document.startViewTransition(apply); else apply();
+});
+</script>
+</body>
+</html>

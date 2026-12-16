@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPD Queue — City Clinic</title>
+<style>
+  /* Hospital out-patient board.
+     Layout technique: named grid areas with a subgrid row inside the waiting list,
+     so token / patient / wait stay aligned under one shared header. */
+  :root {
+    --bg: #f4f7f6; --ink: #10201c; --text: #2b3f3a; --muted: #627a74;
+    --rule: #d7e2df; --teal: #0f766e; --green: #15803d; --amber: #b45309;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  .mono { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  .board {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) minmax(420px, 1.6fr) minmax(240px, .8fr);
+    grid-template-areas: "queue stage called";
+    gap: 0; min-height: 100vh;
+  }
+  header.top {
+    grid-column: 1 / -1;
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 18px 28px; border-bottom: 1px solid var(--rule); background: #fff;
+  }
+  .hospital { display: flex; align-items: baseline; gap: 10px; }
+  .hospital b { font-size: 17px; color: var(--ink); }
+  .hospital span { color: var(--muted); font-size: 12.5px; }
+  .meta { display: flex; gap: 26px; color: var(--muted); font-size: 12.5px; }
+  .meta b { color: var(--ink); }
+
+  section { padding: 0; }
+  .queue { grid-area: queue; border-right: 1px solid var(--rule); background: #fff; }
+  .stage { grid-area: stage; display: flex; flex-direction: column; }
+  .called { grid-area: called; border-left: 1px solid var(--rule); background: #fff; }
+
+  h2 {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    padding: 16px 24px 12px; border-bottom: 1px solid var(--rule);
+    display: flex; justify-content: space-between;
+  }
+  h2 b { color: var(--teal); }
+
+  /* waiting list on a subgrid so rows align to the header columns */
+  ol.list, .row-grid { display: grid; grid-template-columns: 76px 1fr 76px; }
+  ol.list { list-style: none; }
+  .list-head {
+    display: grid; grid-template-columns: 76px 1fr 76px;
+    padding: 10px 24px; color: var(--muted); font-size: 11.5px;
+    border-bottom: 1px solid var(--rule); background: #fbfdfc;
+  }
+  li.row {
+    display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+    align-items: center; padding: 0 24px; height: 52px;
+    border-bottom: 1px solid var(--rule);
+  }
+  li.row .tok { font-size: 15px; color: var(--teal); }
+  li.row .who { color: var(--text); }
+  li.row .who em { color: var(--muted); font-style: normal; font-size: 12.5px; }
+  li.row .wait { color: var(--muted); font-size: 12.5px; text-align: right; }
+  li.row.first { background: #effaf7; }
+  li.row.first .tok { font-weight: 600; }
+
+  /* now serving */
+  .stage .hero { padding: 30px 32px 0; }
+  .stage .label { color: var(--muted); font-size: 12.5px; display: flex; gap: 10px; align-items: center; }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .stage .token {
+    font-size: clamp(72px, 14cqi, 168px); line-height: .92; letter-spacing: -.04em;
+    color: var(--ink); margin-top: 10px;
+  }
+  .stage:has(.token.empty) .token { color: #b9cbc6; }
+  .stage .patient { font-size: 21px; color: var(--ink); margin-top: 10px; }
+  .stage .room { color: var(--muted); margin-top: 4px; font-size: 13.5px; }
+  .controls { display: flex; gap: 10px; padding: 26px 32px 0; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 2px;
+    border: 1px solid var(--rule); background: #fff; color: var(--ink); padding: 9px 16px;
+  }
+  button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  button:disabled { color: #a8bcb7; border-color: var(--rule); background: #f7faf9; cursor: not-allowed; }
+  .note { margin: 18px 32px 0; color: var(--amber); font-size: 13px; display: none; }
+  .note.on { display: block; }
+  .ahead { margin-top: auto; padding: 22px 32px 26px; color: var(--muted); border-top: 1px solid var(--rule); }
+  .ahead b { color: var(--ink); }
+
+  /* called list */
+  ol.called-list { list-style: none; }
+  ol.called-list li {
+    display: grid; grid-template-columns: 62px 1fr auto; gap: 10px;
+    padding: 11px 24px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--muted);
+  }
+  ol.called-list .tok { color: var(--green); }
+
+  @media (max-width: 1100px) {
+    .board { grid-template-columns: 1fr; grid-template-areas: "stage" "queue" "called"; }
+    .queue, .called { border: 0; border-top: 1px solid var(--rule); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="board" id="board">
+  <header class="top">
+    <div class="hospital"><b>City Clinic</b><span>out-patient department · token queue</span></div>
+    <div class="meta">
+      <span>waiting <b class="mono" id="m-wait">0</b></span>
+      <span>seen today <b class="mono" id="m-done">0</b></span>
+      <span>now <b class="mono" id="m-clock">--:--</b></span>
+    </div>
+  </header>
+
+  <section class="queue">
+    <h2>Waiting <b class="mono" id="q-count">0</b></h2>
+    <div class="list-head"><span>Token</span><span>Patient</span><span style="text-align:right">Waited</span></div>
+    <ol class="list" id="list"></ol>
+  </section>
+
+  <section class="stage">
+    <div class="hero">
+      <div class="label"><span class="pulse"></span> Now in consultation</div>
+      <div class="token mono" id="token">—</div>
+      <div class="patient" id="patient">no patient called yet</div>
+      <div class="room mono" id="room"></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="next">Call next patient</button>
+      <button id="done" disabled>Consultation done</button>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="ahead" id="ahead"></div>
+  </section>
+
+  <section class="called">
+    <h2>Seen <b class="mono" id="c-count">0</b></h2>
+    <ol class="called-list" id="calls"></ol>
+  </section>
+</div>
+<script>
+const KIND = "helpdesk";                     // General OPD occupies this service
+const $ = (id) => document.getElementById(id);
+const ago = (iso) => {
+  const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+  if (s < 60) return Math.round(s) + "s";
+  const m = Math.floor(s / 60);
+  return m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function render(s) {
+  $("m-wait").textContent = s.counts.waiting;
+  $("m-tones");
+  $("m-done").textContent = s.counts.served;
+  $("m-clock").textContent = new Date().toLocaleTimeString("en-GB", { hour12: false, hour: "2-digit", minute: "2-digit" });
+  $("q-count").textContent = s.counts.waiting;
+  $("list").innerHTML = s.waiting.length
+    ? s.waiting.map((t, i) => `<li class="row${i === 0 ? " first" : ""}">
+        <span class="tok mono">${esc(t.code)}</span>
+        <span class="who">${esc(t.name)} <em>· ${esc(t.kindLabel)}</em></span>
+        <span class="wait mono">${ago(t.createdAt)}</span></li>`).join("")
+    : `<li class="row"><span class="tok mono">—</span><span class="who">no one waiting</span><span class="wait"></span></li>`;
+
+  const c = s.called;
+  $("token").textContent = c ? c.code : "—";
+  $("token").classList.toggle("empty", !c);
+  $("patient").textContent = c ? c.name : "no patient called yet";
+  $("room").textContent = c ? "consultation room 2 · called " + new Date(c.calledAt).toLocaleTimeString("en-GB", { hour12: false }) : "";
+  $("next").disabled = Boolean(c) || s.waiting.length === 0;
+  $("done").disabled = !c;
+  $("ahead").innerHTML = c ? "" : `Average wait so far today: <b>${s.counts.served ? Math.round(s.waiting.reduce((a, t) => a + (Date.now() - new Date(t.createdAt)) / 60000, 0) / Math.max(1, s.waiting.length)) : 0} min</b>`;
+  $("c-count").textContent = s.done.length;
+  $("calls").innerHTML = s.done.length
+    ? s.done.map((t) => `<li><span class="tok mono">${esc(t.code)}</span><span>${esc(t.name)}</span><span class="mono">${t.doneAt ? new Date(t.doneAt).toLocaleTimeString("en-GB", { hour12: false }) : ""}</span></li>`).join("")
+    : `<li><span class="tok mono">—</span><span>nobody seen yet</span><span></span></li>`;
+}
+
+async function act(path) {
+  const res = await fetch(path, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  const note = $("note");
+  note.textContent = res.ok ? "" : data.error || "request failed";
+  note.classList.toggle("on", !res.ok);
+}
+$("next").onclick = () => act(`/api/call-next?kind=${KIND}`);
+$("done").onclick = () => act(`/api/tickets/${state.called.id}/done`);
+let state = null;
+function renderAndKeep(s) { state = s; render(s); }
+
+fetch(`/api/state?kind=${KIND}`).then((r) => r.json()).then(renderAndKeep);
+const es = new EventSource(`/api/stream?kind=${KIND}`);
+es.onmessage = (e) => renderAndKeep(JSON.parse(e.data));
+setInterval(() => state && render(state), 5000);
+</script>
+</body>
+</html>
