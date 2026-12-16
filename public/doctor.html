@@ -190,7 +190,10 @@ fetch("/api/state").then((r) => r.json()).then(render);
 if (!location.search.includes("nostream")) {
   new EventSource("/api/stream").onmessage = (e) => render(JSON.parse(e.data));
 }
-setInterval(() => state && render(state), 15000);
+// Never re-render a cached snapshot: if the stream drops (tab switched away, laptop
+// slept, Wi-Fi blip) the buttons would stay disabled forever. Poll the truth instead.
+setInterval(refresh, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 </script>
 </body>
 </html>
