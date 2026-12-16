@@ -144,7 +144,7 @@ $("form").addEventListener("submit", async (e) => {
       const s = await res.json();
       const mine = s.waiting.findIndex((x) => x.code === t.code);
       if (s.called && s.called.code === t.code) {
-        $("ahead").innerHTML = "<b style="color:var(--amber)">It is your turn.</b> Go to the desk now.";
+        $("ahead").innerHTML = '<b style="color:var(--amber)">It is your turn.</b> Go to the desk now.';
         clearInterval(window.ticketWatch);
       } else if (mine >= 0) {
         $("ahead").innerHTML = (mine === 0 ? "You are <b>next</b>." : `<b>${mine}</b> ${mine === 1 ? "person" : "people"} ahead of you.`) + " · " + t.kindLabel;
