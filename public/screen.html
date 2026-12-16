@@ -31,7 +31,7 @@
   .now .label { position: absolute; top: 26px; left: 34px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
   .now .num { font-size: clamp(120px, 26cqi, 340px); line-height: .82; letter-spacing: -.06em; color: var(--ink);
               animation: beat 2.4s ease-out infinite; }
-  .now .num.empty { color: #1d2429; animation: none; }
+  .now .num.empty { color: #2b3439; animation: none; font-size: clamp(40px, 9cqi, 88px); letter-spacing: 0; }
   @keyframes beat {
     0% { --beat: 1; text-shadow: 0 0 38px rgba(242, 193, 78, .30); }
     60%, 100% { --beat: 0; text-shadow: 0 0 0 rgba(242, 193, 78, 0); }
