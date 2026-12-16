@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Now serving — public screen</title>
+<script src="/theme.js"></script>
 <style>
   /* Corridor screen. Numbers only: no patient name is ever written into this DOM. */
   :root {
@@ -27,7 +28,7 @@
   .now { display: grid; place-items: center; border-right: 1px solid var(--rule); position: relative; }
   .now .label { position: absolute; top: 26px; left: 34px; color: var(--muted); font-size: 13px; }
   .now .num { font-size: clamp(110px, 24vmin, 320px); line-height: .82; letter-spacing: -.06em; color: var(--ink); }
-  .now .num.empty { color: #2b3439; font-size: 64px; letter-spacing: 0; }
+  .now .num.empty { color: #2b3439; font-size: 40px; letter-spacing: 0; }
   .now .room { position: absolute; bottom: 28px; color: var(--muted); font-size: 15px; }
   .now .room b { color: var(--amber); }
 
@@ -47,6 +48,14 @@
   footer .recent { display: flex; gap: 24px; white-space: nowrap; }
   footer .recent span { color: var(--muted); font-size: 19px; }
 
+
+  .theme-toggle { margin-left: 14px; padding: 4px 10px; font-size: 12px; color: var(--muted);
+                  border: 1px solid var(--rule); border-radius: 2px; background: transparent; cursor: pointer; font-family: inherit; }
+  .theme-toggle:hover { color: var(--ink); border-color: var(--dim); }
+
+  :root[data-theme="light"] { --bg:#f4f6f8; --ink:#0b1a24; --text:#24323c; --muted:#5b6b76; --dim:#8a98a3;
+                              --rule:#d9e1e7; --amber:#b45309; --teal:#0f766e; }
+  :root[data-theme="light"] .now .num.empty { color:#c3d0cc; }
   @media (max-width: 900px) {
     main { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
     .now { border-right: 0; border-bottom: 1px solid var(--rule); }
@@ -56,7 +65,7 @@
 <body>
 <header>
   <div><h1>Now serving</h1><span class="sub">City Clinic</span></div>
-  <div class="clock mono" id="clock">--:--</div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="clock mono" id="clock">--:--</div><button id="themeToggle" class="theme-toggle" type="button">Dark</button></div>
 </header>
 
 <main>

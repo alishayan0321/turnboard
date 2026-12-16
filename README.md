@@ -171,6 +171,11 @@ so a token only ever appears at the desk it was asked for:
 Adding a fourth desk is one kind in `db.js`, one `<select>` option, and a 30-line HTML
 shell with `data-kind` — no new logic.
 
+## Theme
+
+Light is the default on every page. The Dark button in each header flips the page and remembers the
+choice in localStorage; the choice is applied before first paint, so there is no flash.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turnboard — pick a role</title>
+<script src="/theme.js"></script>
 <style>
   :root { --bg:#08090b; --ink:#f2f4f6; --text:#cfd6db; --muted:#8b939c; --dim:#5a626b;
           --rule:#1d2228; --teal:#4fd1b0; --amber:#f0c060; --rose:#ff8a8a; color-scheme: dark; }
@@ -26,6 +27,14 @@
   .role.staff .path { color: var(--amber); }
   .role.screen .path { color: var(--text); }
   footer { margin-top: 20px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; }
+
+  .theme-toggle { margin-left: 14px; padding: 4px 10px; font-size: 12px; color: var(--muted);
+                  border: 1px solid var(--rule); border-radius: 2px; background: transparent; cursor: pointer; font-family: inherit; }
+  .theme-toggle:hover { color: var(--ink); border-color: var(--dim); }
+
+  :root[data-theme="light"] { --bg:#f4f6f8; --ink:#0f1720; --text:#33414c; --muted:#5b6b76; --dim:#8a98a3;
+                              --rule:#d9e1e7; --teal:#0f766e; --amber:#b45309; --rose:#b42318; }
+  :root[data-theme="light"] .role:hover { background:#eaf0f3; }
   @media (max-width: 760px) { .roles { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -34,6 +43,7 @@
   <header>
     <h1>Turnboard</h1>
     <span>one queue engine · five ways into it</span>
+    <button id="themeToggle" class="theme-toggle" type="button">Dark</button>
   </header>
 
   <nav class="roles">
