@@ -4,3 +4,4 @@ node_modules/
 *.db-shm
 server.out
 server.err
+test-turnboard.db*

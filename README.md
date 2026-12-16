@@ -97,6 +97,17 @@ reissuing 001.
 | Refresh mid-session | ticket intact, stream reconnects |
 | Kill the server and restart | queue and next number still correct |
 
+## Tests
+
+```
+node test.js
+```
+
+The smoke test starts the real server on a throwaway database and presses the same buttons a browser
+would: it checks the queue head, the double-call refusal, the double-finish refusal, idempotent ticket
+creation, both 400s, that the SSE stream pushes a frame on connect, and that the queue survives a
+restart. Eleven checks, exit code 0 when they all hold.
+
 ## Design decisions worth defending
 
 - **SSE instead of WebSockets.** The desk only needs server → browser messages. SSE is twenty lines on
