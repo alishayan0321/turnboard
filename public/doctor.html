@@ -105,6 +105,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const ago = (iso) => { const m = Math.floor((Date.now() - new Date(iso)) / 60000); return m < 1 ? "<1 min" : m + " min"; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let state = null;
 let openRow = null;
 
@@ -123,17 +124,22 @@ function render(s) {
   $("rows").innerHTML =
     `<div class="head"><span>Token</span><span>Patient</span><span style="text-align:right">Waited</span></div>` +
     (s.waiting.length
-      ? s.waiting.map((t) => `<div class="row${openRow === t.id ? " open" : ""}" data-id="${t.id}">
-          <span class="c mono">${t.code}</span>
-          <span class="p">${t.name}<em>${t.kindLabel}</em></span>
+      ? s.waiting.map((t, i) => `<div class="row${openRow === t.id ? " open" : ""}" data-id="${t.id}">
+          <span class="c mono">${esc(t.code)}</span>
+          <span class="p">${esc(t.name)}<em>${esc(t.kindLabel)}</em></span>
           <span class="w mono">${ago(t.createdAt)}</span>
           <span class="acts">
-            <button data-call>Call this patient</button>
-            <span class="confirm" data-del hidden>Delete ${t.code}? <button class="danger" data-del-confirm>Yes, remove</button><button data-del-cancel>Keep</button></span>
+            ${i === 0 ? `<button data-call>Call next (${esc(t.code)})</button>` : ""}
+            <span class="confirm" data-del hidden>Delete ${esc(t.code)}? <button class="danger" data-del-confirm>Yes, remove</button><button data-del-cancel>Keep</button></span>
             <button class="danger" data-del-arm>Remove from queue</button>
           </span>
         </div>`).join("")
       : `<div class="row"><span class="c mono">—</span><span class="p">queue is empty</span><span class="w"></span></div>`);
+}
+
+async function refresh() {
+  const res = await fetch("/api/state");
+  if (res.ok) render(await res.json());
 }
 
 async function act(path, method) {
@@ -142,10 +148,13 @@ async function act(path, method) {
   const n = $("notice");
   n.textContent = res.ok ? "" : data.error || "request failed";
   n.classList.toggle("on", !res.ok);
+  // Re-read immediately: the SSE frame usually lands first, but a dropped stream
+  // must never leave a removed or called ticket on screen.
+  await refresh();
   return res.ok;
 }
 
-$("next").onclick = () => act("/api/call-next?kind=helpdesk");
+$("next").onclick = () => act("/api/call-next");
 $("done").onclick = () => state && state.called && act(`/api/tickets/${state.called.id}/done`);
 $("skip").onclick = () => state && state.called && act(`/api/tickets/${state.called.id}/skip`);
 
@@ -170,16 +179,16 @@ $("rows").addEventListener("click", async (e) => {
     openRow = null;
     return;
   }
-  if (e.target.matches("[data-call]")) { await act("/api/call-next?kind=helpdesk"); return; }
+  if (e.target.matches("[data-call]")) { await act("/api/call-next"); return; }
   if (e.target.closest("button")) return;
 
   openRow = openRow === id ? null : id;
   render(state);
 });
 
-fetch("/api/state?kind=helpdesk").then((r) => r.json()).then(render);
+fetch("/api/state").then((r) => r.json()).then(render);
 if (!location.search.includes("nostream")) {
-  new EventSource("/api/stream?kind=helpdesk").onmessage = (e) => render(JSON.parse(e.data));
+  new EventSource("/api/stream").onmessage = (e) => render(JSON.parse(e.data));
 }
 setInterval(() => state && render(state), 15000);
 </script>
