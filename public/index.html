@@ -8,107 +8,109 @@
 </head>
 <body>
 <div class="app">
+
   <header class="top">
-    <div class="brand">
-      <h1>Turnboard</h1>
-      <span class="meta">live queue · ICT Lab final project · 20261-42936</span>
+    <div class="identity">
+      <span class="wordmark">Turnboard</span>
+      <span class="tag">live queue</span>
     </div>
-    <nav class="views">
-      <a href="#board" data-view="board">Board</a>
-      <a href="#desk" data-view="desk">Desk</a>
-      <a href="#kiosk" data-view="kiosk">Kiosk</a>
-    </nav>
+    <div class="stats" aria-label="queue status">
+      <span class="stat"><b class="mono" id="s-waiting">0</b> waiting</span>
+      <span class="dot">·</span>
+      <span class="stat"><b class="mono" id="s-called">—</b> serving</span>
+      <span class="dot">·</span>
+      <span class="stat"><b class="mono" id="s-served">0</b> served</span>
+      <span class="dot">·</span>
+      <span class="stat">next <b class="mono" id="s-next">—</b></span>
+    </div>
+    <div class="right">
+      <span class="clock mono" id="clock">--:--:--</span>
+      <nav class="views">
+        <a href="#board" data-view="board">Board</a>
+        <a href="#desk" data-view="desk">Desk</a>
+        <a href="#kiosk" data-view="kiosk">Kiosk</a>
+      </nav>
+    </div>
   </header>
 
-  <section class="strip">
-    <div class="cell"><span class="v mono" id="s-waiting">0</span><span class="k">waiting</span></div>
-    <div class="cell"><span class="v mono" id="s-called">—</span><span class="k">now serving</span></div>
-    <div class="cell"><span class="v mono" id="s-served">0</span><span class="k">served today</span></div>
-    <div class="cell"><span class="v mono" id="s-next">—</span><span class="k">next number</span></div>
-  </section>
+  <main id="view-board" class="board">
+    <aside class="panel queue">
+      <div class="panel-head"><span>Waiting</span><span class="mono count" id="w-count">0</span></div>
+      <ol class="list" id="waiting"></ol>
+    </aside>
 
-  <main id="view-board">
-    <section class="col">
-      <h2>Waiting <span class="count mono" id="w-count">0</span></h2>
-      <div class="body" id="waiting"></div>
-    </section>
-
-    <section class="col">
-      <h2>Now serving <span class="count mono" id="serving-kind"></span></h2>
-      <div class="serving">
-        <div class="code mono empty" id="serving-code">—</div>
+    <section class="panel stage">
+      <div class="panel-head"><span>Now serving</span><span class="mono reason" id="serving-kind"></span></div>
+      <div class="hero">
+        <div class="code mono" id="serving-code">—</div>
         <div class="who" id="serving-who">nobody called yet</div>
-        <div class="kind" id="serving-reason"></div>
-        <div class="since mono" id="serving-since"></div>
-        <div class="actions">
-          <button class="btn primary" id="btn-next">Call next</button>
-          <button class="btn" id="btn-done" disabled>Done</button>
-          <button class="btn" id="btn-skip" disabled>Skip</button>
-        </div>
-        <div class="notice" id="notice"></div>
-        <div class="upnext">
-          <h3>Up next</h3>
-          <div id="upnext"></div>
-        </div>
+        <div class="meta mono" id="serving-since"></div>
+        <div class="meta mono" id="serving-reason"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btn-next">Call next</button>
+        <button class="btn" id="btn-done" disabled>Done</button>
+        <button class="btn" id="btn-skip" disabled>Skip</button>
+      </div>
+      <div class="notice" id="notice"></div>
+      <div class="upnext">
+        <div class="panel-head sub"><span>Next in line</span></div>
+        <ol class="mini" id="upnext"></ol>
       </div>
     </section>
 
-    <section class="col">
-      <h2>Finished <span class="count mono" id="d-count">0</span></h2>
-      <div class="body" id="done"></div>
-    </section>
+    <aside class="panel log">
+      <div class="panel-head"><span>Finished</span><span class="mono count" id="d-count">0</span></div>
+      <ol class="list done" id="done"></ol>
+    </aside>
   </main>
 
-  <main id="view-desk" hidden>
-    <section class="col" style="grid-column: 1 / 3;">
-      <h2>Desk <span class="count mono" id="desk-count"></span></h2>
-      <div class="desk">
-        <table class="queue">
-          <thead><tr><th>Ticket</th><th>Student</th><th>Reason</th><th class="right">Waiting</th><th class="right"></th></tr></thead>
-          <tbody id="desk-rows"></tbody>
-        </table>
-      </div>
+  <main id="view-desk" class="desk" hidden>
+    <section class="panel wide">
+      <div class="panel-head"><span>Desk</span><span class="mono count" id="desk-count"></span></div>
+      <div class="drow head"><span>Ticket</span><span>Student</span><span>Reason</span><span class="right">Waiting</span><span></span></div>
+      <div class="desklist" id="desk-rows"></div>
     </section>
-    <section class="col">
-      <h2>In hand</h2>
-      <div class="serving">
-        <div class="code mono empty" id="desk-code">—</div>
+    <section class="panel stage narrow">
+      <div class="panel-head"><span>In hand</span></div>
+      <div class="hero small">
+        <div class="code mono" id="desk-code">—</div>
         <div class="who" id="desk-who">nothing called</div>
-        <div class="actions">
-          <button class="btn" id="desk-done" disabled>Mark done</button>
-          <button class="btn warn" id="desk-skip" disabled>Skip</button>
-        </div>
-        <div class="notice" id="desk-notice"></div>
       </div>
+      <div class="actions">
+        <button class="btn" id="desk-done" disabled>Mark done</button>
+        <button class="btn ghost-danger" id="desk-skip" disabled>Skip</button>
+      </div>
+      <div class="notice" id="desk-notice"></div>
     </section>
   </main>
 
-  <main id="view-kiosk" hidden>
-    <div class="kiosk">
-      <div class="card">
-        <h2>Take a token</h2>
-        <div class="pad">
-          <label class="f">Your name
-            <input type="text" id="k-name" maxlength="60" placeholder="e.g. Sara Ali" autocomplete="off">
-          </label>
-          <label class="f">Reason for visiting
-            <select id="k-kind">
-              <option value="helpdesk">Help desk</option>
-              <option value="library">Library</option>
-              <option value="accounts">Accounts</option>
-            </select>
-          </label>
-          <button class="btn primary" id="k-take" style="justify-self:start; padding: 11px 22px;">Take a token</button>
-        </div>
-        <div class="result" id="k-result">
-          <div class="code mono" id="k-code">—</div>
-          <div class="ahead" id="k-ahead"></div>
-        </div>
+  <main id="view-kiosk" class="kiosk" hidden>
+    <div class="ticket-card">
+      <div class="panel-head"><span>Take a token</span><span class="mono tagline">turnboard</span></div>
+      <form class="pad" id="k-form" autocomplete="off">
+        <label class="field">
+          <span class="label">Your name</span>
+          <input type="text" id="k-name" maxlength="60" placeholder="Sara Ali">
+        </label>
+        <label class="field">
+          <span class="label">Reason for visiting</span>
+          <select id="k-kind">
+            <option value="helpdesk">Help desk</option>
+            <option value="library">Library</option>
+            <option value="accounts">Accounts</option>
+          </select>
+        </label>
+        <button class="btn primary wide-btn" id="k-take" type="submit">Take a token</button>
+      </form>
+      <div class="result" id="k-result">
+        <div class="code mono" id="k-code">—</div>
+        <div class="ahead" id="k-ahead"></div>
       </div>
     </div>
   </main>
 
-  <footer class="events" id="events"></footer>
+  <footer class="ticker" id="events"></footer>
 </div>
 <script src="/app.js"></script>
 </body>
