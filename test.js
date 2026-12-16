@@ -23,7 +23,7 @@ function check(name, ok, detail) {
     console.log("  pass  " + name);
   } else {
     failed++;
-    console.log("  FAIL  " + name + (detail ? " — " + detail : ""));
+    console.log("  FAIL  " + name + (detail ? " ??? " + detail : ""));
   }
 }
 
@@ -113,11 +113,11 @@ async function main() {
   check("finishing it twice is refused with 409", done2.status === 409 && done2.data.code === "invalid_transition");
 
   const key = "test-" + Date.now();
-  const t1 = await call("POST", "/api/tickets", { name: "Smoke Student", kind: "helpdesk" }, { "Idempotency-Key": key });
-  const t2 = await call("POST", "/api/tickets", { name: "Smoke Student", kind: "helpdesk" }, { "Idempotency-Key": key });
+  const t1 = await call("POST", "/api/tickets", { name: "Smoke Student", kind: "opd" }, { "Idempotency-Key": key });
+  const t2 = await call("POST", "/api/tickets", { name: "Smoke Student", kind: "opd" }, { "Idempotency-Key": key });
   check("the same idempotency key issues one ticket", t1.status === 201 && t2.status === 200 && t1.data.ticket.id === t2.data.ticket.id);
 
-  const blank = await call("POST", "/api/tickets", { name: "   ", kind: "helpdesk" });
+  const blank = await call("POST", "/api/tickets", { name: "   ", kind: "opd" });
   check("a blank name is rejected with a named field", blank.status === 400 && blank.data.field === "name");
   const badKind = await call("POST", "/api/tickets", { name: "X", kind: "nope" });
   check("an unknown reason is rejected", badKind.status === 400 && badKind.data.field === "kind");
@@ -149,3 +149,4 @@ main().catch((e) => {
   console.error("harness error:", e.message);
   process.exit(1);
 });
+
